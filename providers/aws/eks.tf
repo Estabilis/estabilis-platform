@@ -401,8 +401,7 @@ module "eks" {
   # Applied whenever Karpenter is present (both 'karpenter' and 'hybrid').
   # The cluster-membership tag (kubernetes.io/cluster/<name>) is deliberately
   # NOT set here — see null_resource.untag_node_sg_cluster_membership below
-  # for the deletion logic and main.tf provider's ignore_tags for the
-  # drift-suppression pair.
+  # for the deletion logic (only when an ingress controller is in use).
   node_security_group_tags = contains(["karpenter", "hybrid"], var.autoscaler) ? {
     (var.karpenter_discovery_tag_key) = local.cluster_name
   } : {}
@@ -529,6 +528,13 @@ resource "aws_ec2_tag" "existing_subnets_cluster_membership" {
 # tagging fix in v0.25.0. Trading clean plan output for safer subnet drift
 # detection — the local-exec idempotency keeps the cluster healthy in
 # between any actual applies.
+#
+# The deletion only matters when something reconciles load balancers onto
+# node ENIs: the ALB Controller (`ingress_controller = "alb"`) or the
+# Service type=LoadBalancer of Traefik (`"traefik"`), whose cloud-provider
+# path has the same one-tagged-SG rule. With `ingress_controller = "none"`
+# nothing reads the tag, so the resource is skipped and the node SG keeps
+# the module's tag: plan output is clean on every apply.
 # ---------------------------------------------------------------------------
 # A pin whose key matches no addon does nothing at all — no error, no plan
 # diff, just a version that never takes effect. That is the same silent-no-op
@@ -556,6 +562,8 @@ resource "terraform_data" "validate_cluster_addon_versions" {
 }
 
 resource "null_resource" "untag_node_sg_cluster_membership" {
+  count = var.ingress_controller == "none" ? 0 : 1
+
   triggers = {
     sg_id        = module.eks.node_security_group_id
     cluster_name = local.cluster_name
@@ -568,4 +576,9 @@ resource "null_resource" "untag_node_sg_cluster_membership" {
   }
 
   depends_on = [module.eks]
+}
+
+moved {
+  from = null_resource.untag_node_sg_cluster_membership
+  to   = null_resource.untag_node_sg_cluster_membership[0]
 }
