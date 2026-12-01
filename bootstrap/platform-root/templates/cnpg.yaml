@@ -72,7 +72,11 @@ spec:
        persistence.enabled false, and grafana-db declares a Database against
        `platform-postgres` by name, so Grafana has no database without this
        Cluster. */ -}}
-{{- if has .Values.global.provider (list "azure" "aws" "digitalocean") }}
+{{- /* The Cluster CR needs the operator: with `components.cnpg: false` there is
+       no cnpg-operator Application, the postgresql.cnpg.io CRDs are absent,
+       and this Application can only sit OutOfSync/Missing forever. Same gate
+       as the operator above. */ -}}
+{{- if and (has .Values.global.provider (list "azure" "aws" "digitalocean")) (ne (index .Values.components "cnpg" | toString) "false") }}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
