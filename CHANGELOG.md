@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.102.0]
+
+### Fixed
+- `platform-root`: `cnpg-cluster` renders only when `components.cnpg` is not
+  `false`, on top of the provider gate (aws, azure, digitalocean). A platform
+  that turns CloudNativePG off no longer gets a `cnpg-cluster` Application
+  that stays OutOfSync/Missing for lack of the operator's CRDs.
+  `helm template bootstrap/platform-root` with default values is
+  byte-identical (aws 2570, azure 2677, digitalocean 2422 lines).
+
 ## [0.101.0]
 
 ### Fixed
