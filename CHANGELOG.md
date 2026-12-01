@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.103.0]
+
+### Fixed
+- `aws`: `null_resource.untag_node_sg_cluster_membership` only exists when
+  `ingress_controller` is `alb` or `traefik`. It deletes the node SG's
+  `kubernetes.io/cluster/<name>` tag on every apply, and the EKS module puts
+  it back on every plan, so a deployment with `ingress_controller = "none"`
+  (nothing reads the tag) showed 3 changes on every plan. A `moved` block
+  keeps the `alb`/`traefik` behavior unchanged. On `none`, the first apply
+  destroys the null_resource and puts the tag back; plans are clean after that.
+
 ## [0.102.0]
 
 ### Fixed
