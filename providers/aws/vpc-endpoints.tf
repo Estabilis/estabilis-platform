@@ -77,6 +77,15 @@ resource "aws_security_group" "vpc_endpoints" {
 # Gateway endpoints — S3 and DynamoDB. Free, only cost is route table
 # entries. Route tables must span both private (for nodes/pods) and public
 # (for completeness) so the endpoint is reachable from every subnet.
+#
+# In vpc_mode = "existing" the module does not know the VPC's route tables
+# (private/public_route_table_ids are empty), so the endpoints were created
+# with NO route table: S3/DynamoDB traffic from the private subnets kept
+# going through the NAT Gateway (billed per GB). Pass the existing tables in
+# var.gateway_endpoint_route_table_ids. They are managed HERE, on the
+# endpoint, and not with a separate aws_vpc_endpoint_route_table_association:
+# this resource sets route_table_ids explicitly, so an association made
+# elsewhere would be removed on the next apply.
 # ---------------------------------------------------------------------------
 
 resource "aws_vpc_endpoint" "gateway" {
@@ -86,10 +95,11 @@ resource "aws_vpc_endpoint" "gateway" {
   service_name      = "com.amazonaws.${var.region}.${each.key}"
   vpc_endpoint_type = "Gateway"
 
-  route_table_ids = concat(
+  route_table_ids = distinct(concat(
     local.private_route_table_ids,
     local.public_route_table_ids,
-  )
+    var.gateway_endpoint_route_table_ids,
+  ))
 
   tags = {
     Name = "vpce-${local.base_name}-${each.key}"
