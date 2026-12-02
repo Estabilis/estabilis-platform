@@ -682,6 +682,12 @@ variable "vpc_id" {
   }
 }
 
+variable "gateway_endpoint_route_table_ids" {
+  description = "Route table IDs to associate with the S3 and DynamoDB gateway endpoints, in addition to the tables the module creates. Needed when vpc_mode = 'existing': the module does not know that VPC's route tables, so without this the gateway endpoints have no route and S3/DynamoDB traffic goes through the NAT Gateway. Usually the private route table(s) of the existing VPC."
+  type        = list(string)
+  default     = []
+}
+
 variable "private_subnet_ids" {
   description = "Existing private subnet IDs for EKS node placement. Required (length >= 2) when vpc_mode = 'existing'. Must span distinct AZs."
   type        = list(string)
