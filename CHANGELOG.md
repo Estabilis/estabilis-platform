@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.104.0]
+
+### Fixed
+- `aws`: in `vpc_mode = "existing"` the module does not know the VPC's route
+  tables, so the S3 and DynamoDB gateway endpoints were created with no route
+  table and S3/DynamoDB traffic from the private subnets kept going through
+  the NAT Gateway, billed per GB. The new variable
+  `gateway_endpoint_route_table_ids` (default `[]`) is appended to
+  `route_table_ids` on the endpoint itself; a separate
+  `aws_vpc_endpoint_route_table_association` does not work, because this
+  resource sets `route_table_ids` explicitly and removes it on the next
+  apply. Default `[]` keeps every current deployment unchanged.
+
+- `grafana-stack`: alloy's pod log streams now carry `namespace`, `container`
+  and `service_name` (from `app.kubernetes.io/name`). Before, every stream had
+  only `instance` (`<namespace>/<pod>:<container>`, new values on every
+  rollout) plus `job` and `service_name`, both constant cluster wide, so
+  filtering or alerting on a workload meant a regex over `instance`. `pod` is
+  not a stream label on purpose; `instance` still carries it.
+
+  Adding stream labels changes stream identity: queries on `instance` keep
+  working, but anything that groups over the old stream set sees a
+  discontinuity on the day the change lands. The rendered ConfigMap changes,
+  so alloy pods restart once on rollout.
+
 ## [0.103.0]
 
 ### Fixed
