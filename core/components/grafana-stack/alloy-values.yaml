@@ -44,6 +44,33 @@ alloy:
         role = "pod"
       }
 
+      // Stream labels for pod logs. Without this block every stream carried
+      // only `instance` (<namespace>/<pod>:<container>, new values on every
+      // rollout) plus `job` and `service_name`, both constant cluster wide.
+      // `namespace` and `container` are stable across rollouts and match the
+      // vocabulary of the metric jobs below. `pod` is deliberately NOT a
+      // stream label: pod names change on every rollout, and in Loki a stream
+      // label multiplies streams and chunks. `instance` still carries the pod
+      // name for the rare query that needs one replica.
+      discovery.relabel "pod_logs" {
+        targets = discovery.kubernetes.pods.targets
+
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+          target_label  = "service_name"
+        }
+      }
+
       // Collect logs from discovered pods.
       //
       // `clustering` IS WHAT MAKES THIS ONE TAIL PER POD INSTEAD OF PER
@@ -57,7 +84,7 @@ alloy:
       // targets across the instances and each pod is tailed exactly once. Same
       // block, same reason, as the prometheus.scrape jobs below.
       loki.source.kubernetes "pod_logs" {
-        targets    = discovery.kubernetes.pods.targets
+        targets    = discovery.relabel.pod_logs.output
         forward_to = [loki.write.default.receiver]
         clustering {
           enabled = true
