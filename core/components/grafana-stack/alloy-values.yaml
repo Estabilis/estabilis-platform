@@ -879,6 +879,16 @@ alloy:
           regex         = "mimir"
         }
 
+        // The gateway is a plain nginx reverse proxy: it listens on 8080
+        // but serves no /metrics, so scraping it only produced a 404 per
+        // cycle per replica, an `up == 0` series and an nginx error log
+        // line. Its traffic is already visible on the components behind it.
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_component"]
+          action        = "drop"
+          regex         = "gateway"
+        }
+
         rule {
           source_labels = ["__meta_kubernetes_pod_ip"]
           target_label  = "__address__"
