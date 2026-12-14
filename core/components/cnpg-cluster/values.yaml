@@ -55,3 +55,9 @@ identity:
   cnpg:
     clientId: ""                       # Azure only (Workload Identity)
     roleArn: ""                        # AWS only (IRSA)
+
+# Extra RBAC for the CNPG operator (see templates/operator-rbac-endpointslices.yaml).
+operatorRbac:
+  endpointSlices: true
+  # ServiceAccount created by the cloudnative-pg chart for release `cnpg-operator`.
+  serviceAccount: cnpg-operator-cloudnative-pg

@@ -1,0 +1,36 @@
+{{- /*
+  EndpointSlice read access for the CNPG operator.
+
+  Operator 1.29.3 (pinned in core/components/cnpg/values.yaml) watches
+  discovery.k8s.io/endpointslices, but the ClusterRole shipped by the
+  cloudnative-pg chart 0.28.0 (appVersion 1.29.0) does not grant it. Without
+  this the operator logs `endpointslices.discovery.k8s.io is forbidden`,
+  times out waiting for its caches and restarts. Read-only, harmless on any
+  operator version. Remove when the platform moves to a chart whose
+  ClusterRole already carries the rule.
+*/ -}}
+{{- if .Values.operatorRbac.endpointSlices }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cnpg-operator-endpointslices
+  {{- include "estabilis.metadata" . | nindent 2 }}
+rules:
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cnpg-operator-endpointslices
+  {{- include "estabilis.metadata" . | nindent 2 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cnpg-operator-endpointslices
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.operatorRbac.serviceAccount }}
+    namespace: cnpg-system
+{{- end }}
