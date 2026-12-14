@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.67.2] - 2026-12-14
+
+Patch release on the v0.67 line (branch `hotfix/v0.67.1`).
+
+### Fixed
+- `grafana-stack`: `loki.source.kubernetes "pod_logs"` now runs with
+  `clustering { enabled = true }`. alloy is a DaemonSet and
+  `discovery.kubernetes "pods"` has no node filter, so without clustering
+  every instance tailed every pod's log through the API server and shipped
+  each line once per instance, for Loki to drop the duplicates. Backport of
+  #262 (v0.98.0). Deployments that carried a full copy of
+  `alloy.configMap.content` only to add this block can drop that override.
+
 ## [0.67.1] - 2026-12-14
 
 Patch release on the v0.67 line (branch `hotfix/v0.67.1`, cut from v0.67.0)
