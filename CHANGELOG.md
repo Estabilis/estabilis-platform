@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.67.3] - 2026-12-14
+
+Patch release on the v0.67 line (branch `hotfix/v0.67.1`).
+
+### Fixed
+- `cnpg`: operator image pinned to `1.29.3` on chart `0.28.0`. With
+  PostgreSQL 18, `pg_stat_wal.stats_reset` can be NULL and 1.29.0 failed the
+  WAL metrics scrape once a minute (`converting NULL to string is
+  unsupported`); fixed upstream in cloudnative-pg#11207 (1.29.3). No
+  cloudnative-pg chart ships 1.29.3, hence the image tag.
+- `cnpg`: `ENABLE_INSTANCE_MANAGER_INPLACE_UPDATES=true`, so operator upgrades
+  swap the instance manager inside the running pods instead of rolling every
+  Postgres pod and restarting the primary.
+- `cnpg-cluster`: new ClusterRole/ClusterRoleBinding
+  `cnpg-operator-endpointslices` (get/list/watch on
+  `discovery.k8s.io/endpointslices`). 1.29.3 watches EndpointSlices and the
+  chart 0.28.0 ClusterRole does not grant it; without the rule the operator
+  times out waiting for its caches and restarts. Toggle:
+  `operatorRbac.endpointSlices`.
+
+### Upgrade notes
+- Apply the 1.29.3 CRDs before syncing (server-side, as the upstart pipeline
+  does): the CustomResourceDefinition documents of
+  `https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/v1.29.3/releases/cnpg-1.29.3.yaml`.
+  The upstart `cnpgCrdVersion` still defaults to chart `0.28.0`, whose CRDs
+  are 1.29.0; on a fresh install apply the 1.29.3 CRDs after the upstart.
+- Sync `cnpg-cluster` (RBAC) before `cnpg-operator` (image).
+
 ## [0.67.2] - 2026-12-14
 
 Patch release on the v0.67 line (branch `hotfix/v0.67.1`).
