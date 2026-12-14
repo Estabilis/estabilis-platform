@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.67.1] - 2026-12-14
+
+Patch release on the v0.67 line (branch `hotfix/v0.67.1`, cut from v0.67.0)
+for deployments still pinned to v0.67.x. Both fixes are already on `main`.
+
+### Fixed
+- `aws`: in `vpc_mode = "existing"` the module does not know the VPC's route
+  tables, so the S3 and DynamoDB gateway endpoints were created with no route
+  table and S3/DynamoDB traffic from the private subnets kept going through
+  the NAT Gateway, billed per GB. The new variable
+  `gateway_endpoint_route_table_ids` (default `[]`) is appended to
+  `route_table_ids` on the endpoint itself. Default `[]` keeps every current
+  deployment unchanged. Same fix as #268 on `main` (v0.104.0).
+
+- `grafana-stack`: alloy's `mimir_self` job no longer scrapes the Mimir
+  gateway. The gateway is an nginx reverse proxy with no `/metrics`, so every
+  scrape cycle produced a 404 and an nginx error log line per replica, and
+  `up{job="mimir",component="gateway"}` stayed at `0` permanently. Same fix
+  as #271 on `main`. The rendered alloy ConfigMap changes, so alloy pods
+  restart once on rollout.
+
 ## [0.67.0] - 2026-08-14
 
 ### Added — opt out of the two remaining caller-derived values
