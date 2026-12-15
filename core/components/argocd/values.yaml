@@ -81,6 +81,24 @@ configs:
     resource.customizations.ignoreDifferences.admissionregistration.k8s.io_MutatingWebhookConfiguration: |
       jqPathExpressions:
         - .webhooks[]?.namespaceSelector
+    # DOKS `c3` field manager (the managed-components reconciler of the
+    # DOKS control plane, outside the cluster) installs and owns the
+    # standard Gateway API CRDs (bundle v1.2.1 with managed Cilium). The
+    # traefik chart ships the same five CRDs at bundle v1.4.0, and
+    # `spec.versions` is an atomic list, so the two writers took turns:
+    # c3 re-applied every ~32 min, traefik went OutOfSync, selfHeal put
+    # v1.4.0 back (#272). Ignoring the fields c3 owns lets DOKS decide the
+    # schema of the CRDs it manages; Argo CD stops taking them back.
+    #
+    # A traefik sync for another reason (a chart bump) still applies the
+    # chart's bundle once; c3 restores its own on the next cycle and the
+    # loop does not resume.
+    #
+    # Safe on non-DOKS clusters: no field manager is named `c3` there, so
+    # the rule matches nothing.
+    resource.customizations.ignoreDifferences.apiextensions.k8s.io_CustomResourceDefinition: |
+      managedFieldsManagers:
+        - c3
     resource.customizations.health.postgresql.cnpg.io_Cluster: |
       hs = {}
       if obj.status == nil or obj.status.phase == nil then
