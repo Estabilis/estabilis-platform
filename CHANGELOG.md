@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.105.0]
+
+### Fixed
+- `argocd`: on DigitalOcean, the DOKS control plane (field manager `c3`) and
+  the traefik chart both write the five standard Gateway API CRDs, at bundle
+  v1.2.1 and v1.4.0. `spec.versions` is an atomic list, so the two writers
+  took turns: `c3` re-applied every ~32 min, traefik went OutOfSync, and
+  selfHeal put v1.4.0 back (#272). A system-level `ignoreDifferences` on
+  `CustomResourceDefinition` with `managedFieldsManagers: [c3]` lets DOKS
+  decide the schema of the CRDs it manages. On clusters with no `c3` field
+  manager the rule matches nothing.
+
+  `argocd-cm` changes, so argocd-application-controller, argocd-server and
+  argocd-repo-server restart once on rollout, on every provider. On DOKS, a
+  traefik sync for another reason (a chart bump) still applies v1.4.0 once;
+  `c3` restores v1.2.1 on its next cycle and the loop does not resume.
+  Downstreams that carry the same key in their `argocd` override can drop it
+  after pinning this release.
+
+- `grafana-stack`: the `mimir_self` scrape job no longer targets the Mimir
+  gateway. The gateway is an nginx reverse proxy that serves no `/metrics`,
+  so every replica produced a 404 per scrape cycle, a permanent
+  `up{job="mimir",component="gateway"} == 0` series and an nginx error log
+  line. It is dropped by its `app.kubernetes.io/component` label.
+
 ## [0.104.0]
 
 ### Fixed
