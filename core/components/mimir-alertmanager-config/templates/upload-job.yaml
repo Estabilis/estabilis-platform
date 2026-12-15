@@ -3,7 +3,8 @@ PostSync Job that uploads the rendered Alertmanager configuration to the
 Mimir Alertmanager API for tenant `anonymous`.
 
 Two-container pipeline:
-  - initContainer (busybox): substitutes __SLACK_WEBHOOK_*__ placeholders
+  - initContainer (busybox): substitutes __SLACK_WEBHOOK_<KEY>__ placeholders
+    (one per channel in .Values.slack.channels)
     in the YAML template (mounted from ConfigMap) with values pulled
     from the alertmanager-slack-webhooks Secret. Writes rendered config
     to a shared emptyDir.
@@ -67,24 +68,19 @@ spec:
               # Substitute __SLACK_WEBHOOK_*__ placeholders. Using `|`
               # delimiter because URLs contain `/` but never `|`.
               sed \
-                -e "s|__SLACK_WEBHOOK_CRITICAL__|${SLACK_WEBHOOK_CRITICAL:-}|g" \
-                -e "s|__SLACK_WEBHOOK_WARNINGS__|${SLACK_WEBHOOK_WARNINGS:-}|g" \
-                -e "s|__SLACK_WEBHOOK_INFO__|${SLACK_WEBHOOK_INFO:-}|g" \
+                {{- range $name := splitList " " (include "mimir-alertmanager-config.channelNames" .) }}
+                {{- $tok := include "mimir-alertmanager-config.channelToken" $name }}
+                -e "s|__SLACK_WEBHOOK_{{ $tok }}__|${SLACK_WEBHOOK_{{ $tok }}:-}|g" \
+                {{- end }}
                 /etc/am-template/alertmanager.yaml.tpl > /shared/alertmanager.yaml
               # Sanity log (no URLs printed — just a webhook count to confirm substitution worked).
               echo "rendered $(wc -l < /shared/alertmanager.yaml) lines, $(grep -c hooks.slack.com /shared/alertmanager.yaml) webhook URLs substituted"
           env:
-            {{- if .Values.slack.channels.critical.enabled }}
-            - name: SLACK_WEBHOOK_CRITICAL
-              valueFrom: { secretKeyRef: { name: alertmanager-slack-webhooks, key: critical } }
+            {{- range $name := splitList " " (include "mimir-alertmanager-config.channelNames" .) }}
+            {{- if (index $.Values.slack.channels $name).enabled }}
+            - name: SLACK_WEBHOOK_{{ include "mimir-alertmanager-config.channelToken" $name }}
+              valueFrom: { secretKeyRef: { name: alertmanager-slack-webhooks, key: {{ $name }} } }
             {{- end }}
-            {{- if .Values.slack.channels.warnings.enabled }}
-            - name: SLACK_WEBHOOK_WARNINGS
-              valueFrom: { secretKeyRef: { name: alertmanager-slack-webhooks, key: warnings } }
-            {{- end }}
-            {{- if .Values.slack.channels.info.enabled }}
-            - name: SLACK_WEBHOOK_INFO
-              valueFrom: { secretKeyRef: { name: alertmanager-slack-webhooks, key: info } }
             {{- end }}
           securityContext:
             allowPrivilegeEscalation: false

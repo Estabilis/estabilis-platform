@@ -4,8 +4,9 @@
 #
 #   1. Slack alerting pipeline (gated on `slack.enabled`):
 #      - ConfigMap with the Alertmanager YAML config TEMPLATE
-#      - ExternalSecret pulling 3 webhook URLs from AWS Secrets Manager
-#      - PostSync Job that substitutes __SLACK_WEBHOOK_*__ placeholders
+#      - ExternalSecret pulling one webhook URL per enabled channel from
+#        the platform secret store
+#      - PostSync Job that substitutes __SLACK_WEBHOOK_<KEY>__ placeholders
 #        and uploads the rendered config to Mimir Alertmanager via
 #        `mimirtool alertmanager load`.
 #
@@ -43,11 +44,52 @@ slack:
   # downstream override flips it.
   enabled: false
 
+  # One Slack channel per key. Each enabled channel becomes one route and
+  # one receiver (`slack-<key>`), and its webhook URL is read from the
+  # secret named by "mimir-alertmanager-config.secretName" (_helpers.tpl).
+  #
+  # Per-channel fields:
+  #   enabled         render the channel at all
+  #   channelName     Slack channel the webhook posts to
+  #   tier            route matches tier="<tier>" ...
+  #   matchers        ... unless this list of Alertmanager matcher strings
+  #                   is set, in which case it replaces the tier matcher
+  #   order           route position, ascending (positive integer). Routes
+  #                   are first-match: a channel that carves alerts out of
+  #                   a tier channel needs a LOWER order than that channel.
+  #                   Helm ranges over a map in key order, not in the order
+  #                   written, hence the explicit field. Defaults to 1000.
+  #   groupWait, repeatInterval, color, sendResolved
+  #   continue        `continue:` on the route (critical uses
+  #                   `criticalContinue` below instead)
+  #   compactText     summary-only message body, no severity/description
+  #   secretName      secret store name of the webhook URL. Optional: see
+  #                   the helper for the defaults.
+  #
+  # Adding a channel from a downstream override, e.g. one for a group of
+  # namespaces that should not share a channel with platform alerts:
+  #
+  #   slack:
+  #     channels:
+  #       data-ingest:
+  #         enabled: true
+  #         channelName: "#data-ingest"
+  #         order: 150             # after critical, before warnings
+  #         matchers:
+  #           - tier=~"2|3"
+  #           - namespace=~"app-ingest-.*"
+  #         groupWait: 30s
+  #         repeatInterval: 4h
+  #         color: warning
+  #
+  # Keep the tier in `matchers` when critical sets `continue`: otherwise a
+  # tier 1 alert from those namespaces also lands in the new channel.
   channels:
     critical:
       enabled: true
       channelName: "#platform-critical"
       tier: "1"
+      order: 100
       groupWait: 0s              # critical: no batching delay
       repeatInterval: 1h         # remind hourly while firing
       color: danger
@@ -55,6 +97,7 @@ slack:
       enabled: true
       channelName: "#platform-warnings"
       tier: "2"
+      order: 200
       groupWait: 30s
       repeatInterval: 4h
       color: warning
@@ -62,9 +105,11 @@ slack:
       enabled: true
       channelName: "#platform-info"
       tier: "3"
+      order: 300
       groupWait: 30s
       repeatInterval: 12h
       color: "#3b82f6"
+      compactText: true
       sendResolved: false        # info volume is high enough that
                                  # resolved spam is undesirable
 
@@ -135,7 +180,9 @@ resources:
     limits:   { cpu: 50m, memory: 32Mi }
 
 # -----------------------------------------------------------------------
-# AWS Secrets Manager source secret names for the 3 webhooks.
+# Secret store names of the webhooks of the three default channels.
+# Other channels use `slack.channels.<key>.secretName`, or
+# `platform-alertmanager-slack-<key>` when unset.
 #
 # Defaults are SHORT names; the bootstrap/platform-root template
 # overrides each entry with the full `estabilis/<deploymentId>/*`
