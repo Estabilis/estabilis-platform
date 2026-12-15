@@ -84,13 +84,15 @@ receivers:
 {{- if $ch.compactText }}
           {{`*Tier:* {{ or .CommonLabels.tier "?" }}`}}
           {{`{{ range .Alerts -}}`}}
-          {{`  • {{ .Annotations.summary }}`}}
+          {{`  • {{ .Annotations.summary }}{{ if .Annotations.runbook_url }}`}}
+          {{`    Runbook: {{ .Annotations.runbook_url }}{{ end }}`}}
           {{`{{ end }}`}}
 {{- else }}
           {{`*Tier:* {{ or .CommonLabels.tier "?" }} | *Severity:* {{ or .CommonLabels.severity "?" }}`}}
           {{`{{ range .Alerts -}}`}}
           {{`  • *{{ .Annotations.summary }}*`}}
-          {{`    {{ .Annotations.description }}`}}
+          {{`    {{ .Annotations.description }}{{ if .Annotations.runbook_url }}`}}
+          {{`    Runbook: {{ .Annotations.runbook_url }}{{ end }}`}}
           {{`{{ end }}`}}
 {{- end }}
 {{- end }}
