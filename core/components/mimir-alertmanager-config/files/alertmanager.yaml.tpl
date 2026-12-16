@@ -36,6 +36,27 @@ route:
       repeat_interval: {{ .Values.slack.channels.critical.repeatInterval }}
       continue: {{ .Values.slack.criticalContinue }}
 {{- end }}
+{{- /*
+     Extra channels go HERE — after critical, before warnings/info.
+     Alertmanager stops at the first matching child route unless it sets
+     `continue`, so this position is what makes an extra channel take a
+     tier=2/3 alert away from warnings/info while leaving the tier=1 page
+     on #platform-critical. See the `slack.extraChannels` comment in
+     values.yaml. With the map empty nothing renders here.
+*/ -}}
+{{- range $key, $ch := .Values.slack.extraChannels }}
+    - matchers:
+{{- range $m := (required (printf "slack.extraChannels.%s.matchers is required" $key) $ch.matchers) }}
+        - {{ $m | quote }}
+{{- end }}
+      receiver: slack-{{ $key }}
+      group_wait: {{ $ch.groupWait | default $.Values.slack.defaults.groupWait }}
+      group_interval: {{ $ch.groupInterval | default $.Values.slack.defaults.groupInterval }}
+      repeat_interval: {{ $ch.repeatInterval | default $.Values.slack.defaults.repeatInterval }}
+{{- if $ch.continue }}
+      continue: true
+{{- end }}
+{{- end }}
 {{- if .Values.slack.channels.warnings.enabled }}
     - matchers:
         - tier="{{ .Values.slack.channels.warnings.tier }}"
@@ -109,5 +130,22 @@ receivers:
           {{`*Tier:* {{ or .CommonLabels.tier "?" }}`}}
           {{`{{ range .Alerts -}}`}}
           {{`  • {{ .Annotations.summary }}`}}
+          {{`{{ end }}`}}
+{{- end }}
+{{- range $key, $ch := .Values.slack.extraChannels }}
+  - name: slack-{{ $key }}
+    slack_configs:
+      - api_url: __SLACK_WEBHOOK_{{ include "estabilis.amWebhookEnvSuffix" $key }}__
+        channel: '{{ required (printf "slack.extraChannels.%s.channelName is required" $key) $ch.channelName }}'
+        send_resolved: {{ if hasKey $ch "sendResolved" }}{{ $ch.sendResolved }}{{ else }}{{ $.Values.slack.defaults.sendResolved }}{{ end }}
+        color: '{{ $ch.color | default "warning" }}'
+        title: '{{`[{{ .Status | toUpper }}] {{ .GroupLabels.alertname }}`}}'
+        text: |
+          {{`*Cluster:* {{ or .CommonLabels.cluster "?" }}`}}
+          {{`*Namespace:* {{ or .CommonLabels.namespace "?" }}`}}
+          {{`*Tier:* {{ or .CommonLabels.tier "?" }} | *Severity:* {{ or .CommonLabels.severity "?" }}`}}
+          {{`{{ range .Alerts -}}`}}
+          {{`  • *{{ .Annotations.summary }}*`}}
+          {{`    {{ .Annotations.description }}`}}
           {{`{{ end }}`}}
 {{- end }}

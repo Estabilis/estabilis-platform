@@ -79,6 +79,62 @@ slack:
   # (so people watching only -warnings still see escalations).
   criticalContinue: true
 
+  # ---------------------------------------------------------------------
+  # Extra channels beyond the three tier channels (opt-in, additive)
+  # ---------------------------------------------------------------------
+  #
+  # The three channels above are keyed to `tier` and answer "how urgent".
+  # They cannot answer "who owns this": a deployment that groups its
+  # workloads into product domains has no way to send one domain's
+  # warnings to that domain's channel, because the tier=2 route catches
+  # them all first. Every entry here adds one route plus one receiver.
+  #
+  # WHERE THE ROUTES LAND, and why it matters: extra routes render AFTER
+  # the critical route and BEFORE warnings/info. Alertmanager takes the
+  # first matching child route and stops unless that route sets
+  # `continue`. So:
+  #   - a tier=1 alert still reaches #platform-critical first, and with
+  #     `criticalContinue: true` (the default) it then also reaches a
+  #     matching extra channel — an owner never loses a page;
+  #   - a tier=2/3 alert that matches an extra channel goes THERE INSTEAD
+  #     of warnings/info, which is the whole point.
+  # A matcher broad enough to catch everything will therefore drain
+  # warnings and info. Match on something narrow — a `component`,
+  # `namespace` or domain label your rules already carry.
+  #
+  # Each key becomes the receiver name (`slack-<key>`), the key of the
+  # webhook in the `alertmanager-slack-webhooks` Secret, and — uppercased,
+  # with `-` and `.` turned into `_` — the __SLACK_WEBHOOK_<SUFFIX>__
+  # placeholder. Keep keys short and DNS-ish.
+  #
+  # Among themselves the extra routes render in KEY ORDER (Helm sorts map
+  # keys), so two entries whose matchers both fit one alert resolve the
+  # same way on every render: the alphabetically first one wins, unless it
+  # sets `continue: true`. Don't rely on that — write disjoint matchers.
+  #
+  # Example (commented out — the default is no extra channels at all, and
+  # with this map empty the rendered config is byte-identical to the
+  # three-channel output):
+  #
+  #   extraChannels:
+  #     data-platform:
+  #       channelName: "#data-platform-alerts"
+  #       # Alertmanager matcher strings, ANDed. Required.
+  #       matchers:
+  #         - component=~"ingest|transform"
+  #       # Secret store key holding the webhook URL. Required.
+  #       kvSecretKey: "platform-alertmanager-slack-data-platform"
+  #       # All optional; fall back to slack.defaults (color to "warning").
+  #       color: warning
+  #       groupWait: 30s
+  #       groupInterval: 5m
+  #       repeatInterval: 4h
+  #       sendResolved: true
+  #       # Keep evaluating later routes after this one matches, so the
+  #       # alert ALSO lands in warnings/info. Default false.
+  #       continue: false
+  extraChannels: {}
+
 # -----------------------------------------------------------------------
 # Grafana NGAlert external Alertmanager mode
 # -----------------------------------------------------------------------

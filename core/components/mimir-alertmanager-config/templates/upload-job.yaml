@@ -70,6 +70,10 @@ spec:
                 -e "s|__SLACK_WEBHOOK_CRITICAL__|${SLACK_WEBHOOK_CRITICAL:-}|g" \
                 -e "s|__SLACK_WEBHOOK_WARNINGS__|${SLACK_WEBHOOK_WARNINGS:-}|g" \
                 -e "s|__SLACK_WEBHOOK_INFO__|${SLACK_WEBHOOK_INFO:-}|g" \
+{{- range $key, $ch := .Values.slack.extraChannels }}
+{{- $s := include "estabilis.amWebhookEnvSuffix" $key }}
+                -e "s|__SLACK_WEBHOOK_{{ $s }}__|${SLACK_WEBHOOK_{{ $s }}:-}|g" \
+{{- end }}
                 /etc/am-template/alertmanager.yaml.tpl > /shared/alertmanager.yaml
               # Sanity log (no URLs printed — just a webhook count to confirm substitution worked).
               echo "rendered $(wc -l < /shared/alertmanager.yaml) lines, $(grep -c hooks.slack.com /shared/alertmanager.yaml) webhook URLs substituted"
@@ -85,6 +89,10 @@ spec:
             {{- if .Values.slack.channels.info.enabled }}
             - name: SLACK_WEBHOOK_INFO
               valueFrom: { secretKeyRef: { name: alertmanager-slack-webhooks, key: info } }
+            {{- end }}
+            {{- range $key, $ch := .Values.slack.extraChannels }}
+            - name: SLACK_WEBHOOK_{{ include "estabilis.amWebhookEnvSuffix" $key }}
+              valueFrom: { secretKeyRef: { name: alertmanager-slack-webhooks, key: {{ $key | quote }} } }
             {{- end }}
           securityContext:
             allowPrivilegeEscalation: false

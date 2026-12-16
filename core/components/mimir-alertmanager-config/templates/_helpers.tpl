@@ -34,6 +34,21 @@ estabilis.io/build-id: {{ .Values.global.provenance.buildId | quote }}
 {{- end }}
 {{- end -}}
 
+{{/*
+Uppercase, shell-safe suffix for an extra Slack channel's webhook
+placeholder and env var: `data-platform` -> `DATA_PLATFORM`.
+
+Shared by files/alertmanager.yaml.tpl (which writes the
+__SLACK_WEBHOOK_<SUFFIX>__ placeholder) and templates/upload-job.yaml
+(which substitutes it from $SLACK_WEBHOOK_<SUFFIX>). Both MUST derive the
+suffix the same way, hence one helper instead of two inline expressions.
+Dots and dashes are illegal in POSIX env var names, so both collapse to
+underscore.
+*/}}
+{{- define "estabilis.amWebhookEnvSuffix" -}}
+{{- . | upper | replace "-" "_" | replace "." "_" -}}
+{{- end -}}
+
 {{- define "estabilis.metadata" -}}
 labels:
   {{- include "estabilis.labels" . | nindent 2 }}
