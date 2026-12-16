@@ -54,17 +54,31 @@ slack:
   #   tier            route matches tier="<tier>" ...
   #   matchers        ... unless this list of Alertmanager matcher strings
   #                   is set, in which case it replaces the tier matcher
-  #   order           route position, ascending (positive integer). Routes
-  #                   are first-match: a channel that carves alerts out of
-  #                   a tier channel needs a LOWER order than that channel.
+  #   order           REQUIRED. Route position, ascending (positive
+  #                   integer). Routes are first-match: a channel that
+  #                   carves alerts out of a tier channel needs a LOWER
+  #                   order than that channel. A channel placed after the
+  #                   tier routes never receives an alert that carries a
+  #                   tier, so the render fails when `order` is missing.
   #                   Helm ranges over a map in key order, not in the order
-  #                   written, hence the explicit field. Defaults to 1000.
+  #                   written, hence the explicit field.
   #   groupWait, repeatInterval, color, sendResolved
   #   continue        `continue:` on the route (critical uses
   #                   `criticalContinue` below instead)
   #   compactText     summary-only message body, no severity/description
   #   secretName      secret store name of the webhook URL. Optional: see
   #                   the helper for the defaults.
+  #
+  # Keys must match ^[a-z0-9-]+$ (the render fails otherwise): the key
+  # becomes an env var name, a Secret key and the default secret name.
+  #
+  # CREATE THE WEBHOOK SECRET BEFORE ENABLING THE CHANNEL. While the secret
+  # is missing from the store, the ExternalSecret fails to sync, the
+  # alertmanager-slack-webhooks Secret keeps its previous data without the
+  # new key, and the PostSync upload Job stays in CreateContainerConfigError.
+  # Mimir keeps the previous config as a whole, so no alert is lost, but no
+  # change in that sync lands either (including changes to other channels),
+  # and nothing shows up in Slack.
   #
   # Adding a channel from a downstream override, e.g. one for a group of
   # namespaces that should not share a channel with platform alerts:
