@@ -6,7 +6,7 @@ groups:
     # Covers core platform + client app namespaces (app-*). Tier 3 (info)
     # signal — useful for spotting partial-outage states (e.g. 1/3 ready)
     # that don't trigger the all-down Tier 1 alerts.
-    expr: kube_deployment_spec_replicas{namespace=~"argocd|grafana|cert-manager|kyverno|external-secrets|external-dns|traefik|velero|aws-load-balancer-controller|karpenter|vault|app-.*"} != kube_deployment_status_available_replicas
+    expr: kube_deployment_spec_replicas{namespace=~"argocd|grafana|cert-manager|kyverno|external-secrets|external-dns|traefik|velero|aws-load-balancer-controller|karpenter|vault|app-.*"} != kube_deployment_status_replicas_available
     for: 15m
     labels:
       severity: info
@@ -14,7 +14,7 @@ groups:
       component: '{{ $labels.namespace }}'
     annotations:
       summary: Deployment {{ $labels.deployment }} has replica mismatch
-      description: Deployment {{ $labels.deployment }} in {{ $labels.namespace }} wants {{ $labels.spec_replicas }} replicas but only has {{ $labels.available_replicas }} available for 15 minutes.
+      description: Deployment {{ $labels.deployment }} in {{ $labels.namespace }} wants {{ $value }} replicas and the available count has differed from that for 15 minutes.
 
   - alert: HighCpuThrottling
     # Covers core platform + client app namespaces (app-*). Throttling
