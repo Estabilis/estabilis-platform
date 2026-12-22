@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.106.0]
+
+### Fixed
+- `digitalocean`: the CNPG backup bucket had versioning on and no lifecycle
+  rule, unlike the Velero and Vault backup buckets. Every base backup and WAL
+  file Barman removes under its retention policy stayed as a non-current
+  version forever. The new variable `cnpg_noncurrent_retention_days`
+  (default `7`, `0` keeps them forever) sets `expire_noncurrent_days` on the
+  bucket. Deployments with `cnpg_bucket_enabled = true` get one lifecycle rule
+  added in place on the next apply; current backups are never touched.
+  Deployments with the bucket off see no change.
+
+### Documentation
+- `platform-outputs`: `cnpg_backup_schedule` now documents that the CNPG
+  `ScheduledBackup` cron has six fields, seconds first. The default
+  `"0 2 * * *"` runs every hour at minute 2, not daily; it is left unchanged
+  because changing it alters the backup frequency of every deployment. Set
+  `"0 0 2 * * *"` for a daily backup at 02:00.
+
+No chart changes: the `bootstrap/platform-root` render is unchanged on every
+provider.
+
 ## [0.105.0]
 
 ### Fixed
