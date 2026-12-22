@@ -81,6 +81,21 @@ two rules:
 {{- end -}}
 
 {{/*
+Channel that receives the alerts no route matches (`slack.defaultChannel`).
+Alertmanager rejects a config whose root route names a receiver that is not
+defined, and only enabled channels define one. Without this check the upload
+Job fails after the sync and Mimir silently keeps the previous config.
+*/}}
+{{- define "mimir-alertmanager-config.defaultChannel" -}}
+{{- $name := .Values.slack.defaultChannel -}}
+{{- $ch := index .Values.slack.channels $name | default dict -}}
+{{- if not $ch.enabled -}}
+{{- fail (printf "slack.defaultChannel is %q, which is not an enabled channel in slack.channels. It receives every alert that no channel matches, so it must name an enabled one." $name) -}}
+{{- end -}}
+{{- $name -}}
+{{- end -}}
+
+{{/*
 Upper-case token for a channel key, used in the webhook placeholder and in
 the env var that carries the webhook into the render-config container.
 `critical` -> `CRITICAL`, `data-ingest` -> `DATA_INGEST`.
