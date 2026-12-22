@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.107.0]
+
+### Added
+- `mimir-alertmanager-config`: every entry of `slack.channels` is now a
+  channel, with its own route, receiver (`slack-<key>`) and webhook secret
+  (#277). Before, only `critical`, `warnings` and `info` existed, each matched
+  on a single tier. New per-channel fields: `matchers` (replaces the tier
+  matcher), `order`, `continue`, `compactText` and `secretName`.
+
+  `order` is required and must be a positive integer: routes are first-match,
+  so a channel that takes alerts out of a tier channel needs a lower `order`
+  than it (critical 100, warnings 200, info 300). Keys must match
+  `^[a-z0-9-]+$`. The render fails when either rule is broken.
+
+  Create the webhook secret before enabling a channel. While it is missing,
+  the upload Job does not start and Mimir keeps the previous config as a
+  whole. On AWS, terraform still creates only the three default secrets; for
+  any other channel, set `secretName` to the full prefixed path.
+
+- `mimir-alertmanager-config`: Slack messages show a `Runbook: <url>` line
+  under each alert that has a `runbook_url` annotation. Alerts without it
+  render as before.
+
+With the default channels, the Runbook lines in the message template are the
+only change to the rendered chart, and with `slack.enabled: false` it is
+unchanged.
+
 ## [0.106.0]
 
 ### Fixed
