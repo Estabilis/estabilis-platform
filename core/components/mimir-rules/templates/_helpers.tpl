@@ -55,9 +55,12 @@ Input dict:
   tier      — basename of the tier file (e.g. "tier2-degradation")
   overrides — .Values.alertOverrides map
   files     — pass `.Files` (renderer needs context to call `Files.Get`)
+  components — .Values.components map (`false` = not on this deployment)
 
 Behavior per rule (matched by `alert:` field):
   - override `enabled: false` → rule is dropped from output
+  - its component is `false` in `components` → rule is dropped, unless the
+    override says `enabled: true`
   - any other override field  → shallow-merged onto the rule (override
     wins on conflict); providing a complex field like `labels:` REPLACES
     the entire labels map — caller provides the complete intended value
@@ -73,6 +76,15 @@ ConfigMap data section.
 {{- $tier := .tier -}}
 {{- $overrides := .overrides | default dict -}}
 {{- $files := .files -}}
+{{- $components := .components | default dict -}}
+{{- $componentOf := dict
+      "AwsLoadBalancerControllerDown" "aws-load-balancer-controller"
+      "ExternalDnsDown" "external-dns"
+      "KarpenterDown" "karpenter"
+      "LokiDown" "loki"
+      "PyroscopeDown" "pyroscope"
+      "TempoDown" "tempo"
+      "TrivyOperatorDown" "trivy" -}}
 {{- $raw := $files.Get (printf "files/%s.yaml" $tier) -}}
 {{- $parsed := fromYaml $raw -}}
 {{- $newGroups := list -}}
@@ -85,10 +97,13 @@ ConfigMap data section.
       {{- $override = index $overrides $name -}}
     {{- end -}}
     {{- $disabled := false -}}
-    {{- if and $override (hasKey $override "enabled") -}}
-      {{- if eq (index $override "enabled") false -}}
+    {{- if and $name (hasKey $componentOf $name) -}}
+      {{- if eq (index $components (index $componentOf $name) | toString) "false" -}}
         {{- $disabled = true -}}
       {{- end -}}
+    {{- end -}}
+    {{- if and $override (hasKey $override "enabled") -}}
+      {{- $disabled = eq (index $override "enabled") false -}}
     {{- end -}}
     {{- if not $disabled -}}
       {{- $merged := dict -}}

@@ -12,6 +12,23 @@ ruleGroups:
     # where `traefik_*` metrics never exist.
     traefik: true
 
+# Components this deployment does not run. `false` drops the alerts that only
+# watch that component, so the rule list shows coverage that exists. An absent
+# key means on. platform-root fills this map from its own `components` toggles
+# and provider; it wins over a value set in an override file.
+#
+#   aws-load-balancer-controller  AwsLoadBalancerControllerDown
+#   external-dns                  ExternalDnsDown
+#   karpenter                     KarpenterDown
+#   loki                          LokiDown
+#   pyroscope                     PyroscopeDown
+#   tempo                         TempoDown
+#   trivy                         TrivyOperatorDown
+#
+# To keep one of them for a component installed outside platform-root, set
+# `alertOverrides.<alert>.enabled: true`.
+components: {}
+
 # Custom rule groups — clients can add their own alerting rules here.
 # Each entry renders as a separate YAML file uploaded to Mimir Ruler.
 # Example:
@@ -39,6 +56,8 @@ customRuleGroups: {}
 #
 # Behavior:
 #   - `enabled: false`       → rule is dropped from the rendered ConfigMap
+#   - `enabled: true`        → rule is kept even when `components` above
+#                              turns its component off
 #   - any other field        → SHALLOW-merged onto the upstream rule.
 #                              Override wins on collision. Providing a
 #                              complex field like `labels:` REPLACES the
