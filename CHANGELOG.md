@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.108.0]
+
+### Fixed
+- `mimir-rules`: `DeploymentReplicasMismatch` compared against a metric
+  kube-state-metrics does not expose, so it never fired (#274). It now uses
+  `kube_deployment_status_replicas_available`. Expect it to surface
+  Deployments that are already short of replicas on the first day (tier 3).
+
+- `grafana-stack`: alloy no longer scrapes `velero`, `opencost`, `trivy` and
+  `vault` when platform-root does not render them (#276). Those targets were
+  `up == 0` forever, and for `velero` that kept `AlloyScrapeFailure` firing.
+  A deployment that runs one of them from outside platform-root with the
+  toggle off can add the job back through `alloy.configMap.extraContent`.
+
+- `grafana-stack`: the `tempo_self` scrape job is removed. It pointed at 3100,
+  where Tempo does not listen; Tempo is already collected on 3200 by the
+  `pod_metrics` job. `up{job="tempo"}`, which was always 0, disappears.
+
+- `mimir-rules`: the "is down" alerts of `aws-load-balancer-controller`,
+  `external-dns`, `karpenter`, `loki`, `pyroscope`, `tempo` and `trivy` are
+  dropped when the component is switched off, and the two AWS-only ones on
+  other providers (#275). `alertOverrides.<alert>.enabled: true` keeps a rule.
+  `EnvoyGatewayDown` and the Vault alerts are unchanged.
+
+- `mimir-alertmanager-config`: the root route receiver was hardcoded to
+  `slack-warnings`, so disabling the warnings channel produced a config
+  Alertmanager rejects (#280). The new value `slack.defaultChannel` (default
+  `warnings`) names the channel that receives alerts no route matches.
+
+### Upgrading
+- A deployment that sets `slack.channels.warnings.enabled: false` must set
+  `slack.defaultChannel` to an enabled channel. The render fails otherwise.
+
 ## [0.107.0]
 
 ### Added
