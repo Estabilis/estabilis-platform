@@ -30,7 +30,7 @@ so a channel with narrower matchers must have a lower `order` than the
 tier channel it carves alerts out of.
 */ -}}
 route:
-  receiver: slack-warnings
+  receiver: slack-{{ include "mimir-alertmanager-config.defaultChannel" . }}
   group_by: {{ toJson .Values.slack.defaults.groupBy }}
   group_wait: {{ .Values.slack.defaults.groupWait }}
   group_interval: {{ .Values.slack.defaults.groupInterval }}

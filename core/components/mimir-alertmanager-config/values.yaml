@@ -44,6 +44,12 @@ slack:
   # downstream override flips it.
   enabled: false
 
+  # Channel that receives every alert no channel below matches: alerts with
+  # no tier, or with the tier of a disabled channel. Must be an enabled key
+  # of `channels` (the render fails otherwise), so a deployment that disables
+  # `warnings` has to name another one here.
+  defaultChannel: warnings
+
   # One Slack channel per key. Each enabled channel becomes one route and
   # one receiver (`slack-<key>`), and its webhook URL is read from the
   # secret named by "mimir-alertmanager-config.secretName" (_helpers.tpl).
