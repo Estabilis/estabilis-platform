@@ -333,7 +333,19 @@ spec:
                 clusterLabel: it must travel as a VALUE because the alloy chart's
                 `tpl` cannot see platform-root's `.Values.components`. */}}
           {{- $profilingOff := eq (index .Values.components "pyroscope" | toString) "false" }}
-          {{- if or .Values.observability.clusterLabel $profilingOff }}
+          {{- /* Scrape jobs with a fixed Service address follow the component they
+                scrape. Only the components this chart does not render are listed.
+                opencost has a second gate, the same one as in opencost.yaml. */}}
+          {{- $scrapeOff := dict }}
+          {{- range $c := list "opencost" "trivy" "vault" "velero" }}
+          {{- if eq (index $.Values.components $c | toString) "false" }}
+          {{- $_ := set $scrapeOff $c false }}
+          {{- end }}
+          {{- end }}
+          {{- if empty .Values.global.curBucketName }}
+          {{- $_ := set $scrapeOff "opencost" false }}
+          {{- end }}
+          {{- if or .Values.observability.clusterLabel $profilingOff $scrapeOff }}
           global:
             {{- with .Values.observability.clusterLabel }}
             clusterLabel: {{ . | quote }}
@@ -341,6 +353,10 @@ spec:
             {{- if $profilingOff }}
             profiling:
               enabled: false
+            {{- end }}
+            {{- with $scrapeOff }}
+            components:
+              {{- toYaml . | nindent 14 }}
             {{- end }}
           {{- end }}
     - repoURL: {{ .Values.platformRepoUrl }}

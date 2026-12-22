@@ -37,6 +37,12 @@ alloy:
   # section renders exactly as it always has. Without the gate, disabling
   # Pyroscope alone left every node profiling every pod and pushing to a Service
   # that no longer existed.
+  #
+  # The Velero, OpenCost, Trivy and Vault scrape jobs target a fixed Service
+  # address and are gated the same way, on `global.components.<name>`.
+  # platform-root sets a key to false when it does not render that component;
+  # an absent key means on. Without the gate the target is `up == 0` forever,
+  # and for Velero that keeps AlloyScrapeFailure firing.
   configMap:
     content: |
       // Discover Kubernetes pods for log collection
@@ -451,6 +457,7 @@ alloy:
         forward_to = [prometheus.remote_write.mimir.receiver]
       }
 
+      {{- if ne ((default (dict) .Values.global.components).velero | toString) "false" }}
       // --- Velero ---
       prometheus.scrape "velero" {
         targets = [{
@@ -473,6 +480,7 @@ alloy:
         }
         forward_to = [prometheus.remote_write.mimir.receiver]
       }
+      {{- end }}
 
       // --- Kyverno (all controllers via pod discovery) ---
       discovery.kubernetes "kyverno" {
@@ -525,6 +533,7 @@ alloy:
         forward_to = [prometheus.remote_write.mimir.receiver]
       }
 
+      {{- if ne ((default (dict) .Values.global.components).opencost | toString) "false" }}
       // --- OpenCost ---
       prometheus.scrape "opencost" {
         targets = [{
@@ -556,6 +565,7 @@ alloy:
         }
         forward_to = [prometheus.remote_write.mimir.receiver]
       }
+      {{- end }}
 
       // --- kube-state-metrics ---
       prometheus.scrape "kube_state_metrics" {
@@ -879,6 +889,7 @@ alloy:
         forward_to = [prometheus.remote_write.mimir.receiver]
       }
 
+      {{- if ne ((default (dict) .Values.global.components).trivy | toString) "false" }}
       // --- Trivy Operator ---
       prometheus.scrape "trivy_operator" {
         targets = [{
@@ -924,7 +935,9 @@ alloy:
         }
         forward_to = [prometheus.remote_write.mimir.receiver]
       }
+      {{- end }}
 
+      {{- if ne ((default (dict) .Values.global.components).vault | toString) "false" }}
       // --- Vault (HashiCorp) ---
       // Requires `unauthenticated_metrics_access = true` in the vault
       // listener telemetry block — set in the vault helm values upstream.
@@ -955,6 +968,7 @@ alloy:
         }
         forward_to = [prometheus.remote_write.mimir.receiver]
       }
+      {{- end }}
 
       // =====================================================================
       // Self-monitoring — grafana stack scrapes itself
@@ -1109,42 +1123,11 @@ alloy:
       }
 
       // --- Tempo self ---
-      discovery.relabel "tempo_self" {
-        targets = discovery.kubernetes.grafana_ns.targets
-
-        rule {
-          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
-          action        = "keep"
-          regex         = "tempo"
-        }
-
-        rule {
-          source_labels = ["__meta_kubernetes_pod_ip"]
-          target_label  = "__address__"
-          replacement   = "$1:3100"
-        }
-
-        rule {
-          source_labels = ["__meta_kubernetes_namespace"]
-          target_label  = "namespace"
-        }
-      }
-
-      prometheus.scrape "tempo_self" {
-        targets    = discovery.relabel.tempo_self.output
-        forward_to = [prometheus.relabel.tempo_self.receiver]
-        clustering {
-          enabled = true
-        }
-      }
-
-      prometheus.relabel "tempo_self" {
-        rule {
-          target_label = "job"
-          replacement  = "tempo"
-        }
-        forward_to = [prometheus.remote_write.mimir.receiver]
-      }
+      // No dedicated job. tempo-values.yaml annotates the pod with
+      // prometheus.io/scrape on 3200, so `pod_metrics` already collects it.
+      // The job that used to be here pointed at 3100, where Tempo does not
+      // listen, and was `up == 0` forever. Pointing it at 3200 would store
+      // every tempo_* series twice and fire each alert on them twice.
 
       // --- Pyroscope self ---
       discovery.relabel "pyroscope_self" {
