@@ -15,7 +15,11 @@ on:
 
 concurrency:
   group: pre-commit-${{ github.ref }}
-  cancel-in-progress: true
+  # Only pull requests cancel a superseded run: a new commit makes the old
+  # one moot. On main every commit keeps its own result, otherwise a push
+  # right after a merge cancels the merge commit's run and the commit
+  # shows as failed.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   pre-commit:
