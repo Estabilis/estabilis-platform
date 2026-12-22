@@ -52,6 +52,12 @@ module "cnpg_storage" {
   region  = local.spaces_region_effective
 
   versioning_enabled = true
+
+  # Barman deletes base backups and WAL past the retention policy, and with
+  # versioning on every delete leaves the object behind as a non-current
+  # version. Without expiry nothing ever removes those: the bucket keeps every
+  # backup ever taken, which on a busy cluster is terabytes within weeks.
+  expire_noncurrent_days = var.cnpg_noncurrent_retention_days
 }
 
 # Vault's Raft snapshots. The AWS provider has carried an equivalent since the

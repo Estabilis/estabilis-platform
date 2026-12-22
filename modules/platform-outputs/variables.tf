@@ -324,7 +324,7 @@ variable "velero_backup_retention_hours" {
   nullable    = false
 }
 variable "cnpg_backup_schedule" {
-  description = "Cron schedule for CloudNativePG daily backups."
+  description = "Cron schedule for CloudNativePG backups. CNPG ScheduledBackup uses a six-field cron with seconds first: \"0 0 2 * * *\" is daily at 02:00, while the five-field \"0 2 * * *\" is read as second 0, minute 2, every hour."
   type        = string
   default     = "0 2 * * *"
   nullable    = false
