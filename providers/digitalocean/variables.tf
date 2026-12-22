@@ -748,6 +748,18 @@ variable "cnpg_bucket_enabled" {
   nullable    = false
 }
 
+variable "cnpg_noncurrent_retention_days" {
+  description = "Expire non-current CNPG backup object versions after N days. Base backups and WAL that Barman removes under its retention policy stay as non-current versions while versioning is on; this bounds how long. 0 keeps them forever."
+  type        = number
+  default     = 7
+  nullable    = false
+
+  validation {
+    condition     = var.cnpg_noncurrent_retention_days >= 0
+    error_message = "cnpg_noncurrent_retention_days must be 0 (keep forever) or a positive number of days."
+  }
+}
+
 variable "velero_noncurrent_retention_days" {
   description = "Expire non-current Velero object versions after N days. 0 keeps them forever."
   type        = number
