@@ -165,9 +165,8 @@ groups:
       summary: Pyroscope is down
       description: Pyroscope has zero ready replicas. Continuous profiling is not functioning.
   - alert: AwsLoadBalancerControllerDown
-    # AWS-only: ALB Controller is the ingress on EKS clusters. On Azure
-    # the namespace doesn't exist and the metric returns no series, so
-    # the alert is silently inert there (cross-provider safe).
+    # AWS-only: ALB Controller is the ingress on EKS clusters. Dropped on
+    # the other providers through `components` (see values.yaml).
     expr: kube_deployment_status_replicas_available{namespace="aws-load-balancer-controller", deployment="aws-load-balancer-controller"}
       == 0
     for: 3m
@@ -181,8 +180,8 @@ groups:
         Ingresses (k8s class=alb) will not be provisioned and existing ones
         will not have their target groups updated.
   - alert: KarpenterDown
-    # AWS-only: Karpenter handles node provisioning on EKS. Cross-provider
-    # safe (returns no series on Azure).
+    # AWS-only: Karpenter handles node provisioning on EKS. Dropped on the
+    # other providers through `components` (see values.yaml).
     expr: kube_deployment_status_replicas_available{namespace="karpenter", deployment="karpenter"}
       == 0
     for: 3m
