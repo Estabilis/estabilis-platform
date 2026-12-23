@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.67.4] - 2026-12-23
+
+Patch release on the v0.67 line (branch `hotfix/v0.67.1`).
+
+### Added
+- `platform-root`: `chartVersions` map, backported from v0.79.0 (#229). Pins any
+  third-party chart to a version other than the tested default, keyed by the
+  chart's own name (`karpenter`, `argo-cd`, `cloudnative-pg`, ...). Every
+  default is unchanged: with no override the rendered manifests are identical
+  to v0.67.3.
+
+### Upgrade notes
+- Karpenter: set `chartVersions.karpenter` and `chartVersions.karpenter-crd` to
+  the **same** version, then sync `karpenter-crds` before `karpenter`.
+- Karpenter 1.15 changes `nodeRepair`, which the platform enables: repair now
+  respects NodePool disruption budgets (reason `Unhealthy`) and PDBs, and
+  launches the replacement first. A NodePool whose budget for that reason is
+  `0` is never repaired.
+- The DigitalOcean/GCP keys that surround this change on `main` are not part of
+  this line.
+
 ## [0.67.3] - 2026-12-14
 
 Patch release on the v0.67 line (branch `hotfix/v0.67.1`).
