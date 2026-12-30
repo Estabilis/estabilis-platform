@@ -40,11 +40,11 @@ spec:
   source:
     repoURL: public.ecr.aws/karpenter
     chart: karpenter-crd
-    targetRevision: "{{ include "platform-root.chartVersion" (dict "chart" "karpenter-crd" "default" "1.12.0" "root" $) }}"
+    targetRevision: "{{ include "platform-root.chartVersion" (dict "chart" "karpenter-crd" "default" "1.15.5" "root" $) }}"
     {{- /* karpenter-crd chart version stays in lockstep with the
           karpenter controller chart — both published at the same
-          SemVer per release. Latest as of 2026-04-24: v1.12.0
-          (additive changes only vs v1.9.x baseline). */}}
+          SemVer per release. Kubernetes 1.37 needs >= 1.15:
+          https://karpenter.sh/docs/upgrading/compatibility/ */}}
   destination:
     server: https://kubernetes.default.svc
     namespace: karpenter
@@ -78,7 +78,7 @@ spec:
   sources:
     - repoURL: public.ecr.aws/karpenter
       chart: karpenter
-      targetRevision: "{{ include "platform-root.chartVersion" (dict "chart" "karpenter" "default" "1.12.0" "root" $) }}"
+      targetRevision: "{{ include "platform-root.chartVersion" (dict "chart" "karpenter" "default" "1.15.5" "root" $) }}"
       helm:
         valueFiles:
           - $values/values/platform/karpenter.yaml

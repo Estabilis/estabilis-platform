@@ -30,14 +30,14 @@ bootstrap:
       helm-install:
         chart: karpenter-crd
         repo: oci://public.ecr.aws/karpenter
-        version: "${karpenterVersion:-1.12.0}"
+        version: "${karpenterVersion:-1.15.5}"
         namespace: karpenter
 
     - name: karpenter
       helm-install:
         chart: karpenter
         repo: oci://public.ecr.aws/karpenter
-        version: "${karpenterVersion:-1.12.0}"
+        version: "${karpenterVersion:-1.15.5}"
         namespace: karpenter
         values:
           settings:

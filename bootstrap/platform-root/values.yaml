@@ -233,7 +233,7 @@ platformSecrets:
 #   alloy 1.6.2              tempo 1.24.4               pyroscope 1.19.0
 #   opencost 2.3.2           kube-state-metrics 5.27.0  beyla 1.16.5
 #   prometheus-node-exporter 4.43.1                     argocd-image-updater 0.14.0
-#   karpenter 1.12.0         karpenter-crd 1.12.0       metrics-server 3.12.2
+#   karpenter 1.15.5         karpenter-crd 1.15.5       metrics-server 3.12.2
 #   aws-load-balancer-controller 1.17.1
 #
 chartVersions: {}

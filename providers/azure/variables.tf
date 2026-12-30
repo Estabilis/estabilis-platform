@@ -29,7 +29,7 @@ variable "environment" {
 variable "kubernetes_version" {
   description = "Kubernetes version for the AKS cluster."
   type        = string
-  default     = "1.34"
+  default     = "1.37"
 }
 
 variable "auto_upgrade_channel" {

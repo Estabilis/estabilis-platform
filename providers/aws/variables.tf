@@ -220,7 +220,7 @@ variable "github_org_url" {
 variable "kubernetes_version" {
   description = "Kubernetes version for the EKS cluster."
   type        = string
-  default     = "1.34"
+  default     = "1.37"
 }
 
 variable "cluster_endpoint_public_access" {
