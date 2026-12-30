@@ -59,8 +59,9 @@ module "karpenter" {
   #
   # Both `autoscaler = "karpenter"` (pure) and `autoscaler = "hybrid"`
   # land Karpenter pods on the `karpenter` namespace Fargate profile
-  # (selectors take precedence over MNG nodes), so Pod Identity is
-  # non-functional for Karpenter in ALL our modes — controller hangs
+  # (selectors take precedence over MNG nodes) unless
+  # fargate_system_profiles_enabled = false, so Pod Identity is
+  # non-functional for Karpenter in the default modes — controller hangs
   # waiting for AWS APIs (`AWS_CONTAINER_CREDENTIALS_FULL_URI`
   # endpoint `169.254.170.23` unreachable from Fargate without the
   # agent), health probes time out, pods stuck `0/1 Ready` forever.

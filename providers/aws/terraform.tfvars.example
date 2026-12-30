@@ -73,10 +73,11 @@ client_gitops_repo_revision = "main"
 # ]
 
 # --- Compute strategy ---
-# autoscaler = "karpenter"                  # karpenter | cluster_autoscaler | none
+# autoscaler = "hybrid"                     # hybrid | karpenter | cluster_autoscaler | none
 # fargate_profile_namespaces = []           # extra namespaces that must run on Fargate
+# fargate_system_profiles_enabled = true    # false = kube-system + karpenter on the node group (hybrid | cluster_autoscaler only)
 
-# --- Managed node group (only when autoscaler = "cluster_autoscaler") ---
+# --- Managed node group (when autoscaler = "hybrid" or "cluster_autoscaler") ---
 # mng_instance_types  = ["t3a.medium", "t3.medium"]
 # mng_capacity_type   = "ON_DEMAND"          # ON_DEMAND | SPOT
 # mng_min_size        = 2

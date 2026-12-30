@@ -385,9 +385,40 @@ variable "eks_access_entries" {
 # ---------------------------------------------------------------------------
 
 variable "fargate_profile_namespaces" {
-  description = "Additional Kubernetes namespaces that must run on Fargate. kube-system and karpenter are always included."
+  description = "Additional Kubernetes namespaces that must run on Fargate. kube-system and karpenter are included by default — see fargate_system_profiles_enabled."
   type        = list(string)
   default     = []
+}
+
+variable "fargate_system_profiles_enabled" {
+  description = <<-EOT
+    Create the Fargate profiles of the system namespaces: kube-system, and
+    karpenter when the autoscaler uses Karpenter.
+
+    Set to false to run those pods on the managed node group instead.
+    Requires autoscaler = "hybrid" or "cluster_autoscaler"; any other mode
+    fails at plan time. Profiles in fargate_profile_namespaces are not
+    affected.
+
+    Size the node group for it: the Karpenter chart runs 2 replicas that
+    must land on different nodes.
+
+    MIGRATING A RUNNING CLUSTER takes three applies. Terraform deletes the
+    profiles BEFORE it updates the CoreDNS addon, and AWS deletes the pods
+    of a deleted profile, so doing it all at once takes cluster DNS down.
+
+      1. autoscaler = "hybrid". Adds the node group; nothing leaves Fargate.
+      2. Move CoreDNS to the node group:
+           cluster_addons = {
+             coredns = { most_recent = true, configuration_values = "{}" }
+           }
+         Confirm the CoreDNS pods are Running on the node group.
+      3. fargate_system_profiles_enabled = false. The remaining pods of both
+         namespaces are deleted and recreated on the node group. The
+         cluster_addons entry of step 2 can then be removed.
+  EOT
+  type        = bool
+  default     = true
 }
 
 variable "autoscaler" {
@@ -400,7 +431,9 @@ variable "autoscaler" {
       infrastructure ready to provision EC2 nodes on demand for
       workloads. Mirrors the AKS `system pool + user pool` model and
       eliminates the chicken-and-egg where ArgoCD needs nodes to run
-      but Karpenter's NodePool is created BY ArgoCD.
+      but Karpenter's NodePool is created BY ArgoCD. kube-system and
+      karpenter still run on Fargate unless
+      fargate_system_profiles_enabled = false.
 
     - 'karpenter': Fargate for system + karpenter namespaces;
       Karpenter provisions EC2 for everything else. Requires Karpenter
@@ -424,7 +457,7 @@ variable "autoscaler" {
   }
 }
 
-# --- Managed Node Group (only used when autoscaler = "cluster_autoscaler") ---
+# --- Managed Node Group (used when autoscaler = "hybrid" or "cluster_autoscaler") ---
 
 variable "mng_instance_types" {
   description = <<-EOT
