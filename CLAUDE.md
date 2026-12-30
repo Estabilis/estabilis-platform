@@ -62,4 +62,4 @@ terraform apply -var-file=<provider>.tfvars
 
 ## Pinned Versions
 
-K8s 1.34, ArgoCD 9.4.7, Kyverno 3.7.1, cert-manager 1.20.0, external-secrets 2.1.0, external-dns 1.20.0, Grafana 10.5.15, Loki 6.54.0, Mimir (mimir-distributed) 6.1.0, Alloy 1.6.2, Traefik 39.1.0, Trivy 0.32.0, OpenCost 2.3.2, CNPG 0.23.0, Velero 11.4.0
+K8s 1.37 (DOKS 1.36), ArgoCD 9.4.7, Kyverno 3.7.1, cert-manager 1.20.0, external-secrets 2.1.0, external-dns 1.20.0, Grafana 10.5.15, Loki 6.54.0, Mimir (mimir-distributed) 6.1.0, Alloy 1.6.2, Traefik 39.1.0, Trivy 0.32.0, OpenCost 2.3.2, CNPG 0.23.0, Velero 11.4.0
