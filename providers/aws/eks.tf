@@ -6,8 +6,9 @@
 # node / cluster security groups. We add:
 #   - Cluster encryption for Kubernetes Secrets via aws_kms_key.cluster_secrets
 #   - Authentication in API-only mode + Access Entries (eks_access_entries)
-#   - Fargate profiles for kube-system + karpenter namespaces (when
-#     autoscaler is "karpenter" or "hybrid"), plus any extras in
+#   - Fargate profiles for kube-system (every mode) and karpenter (when
+#     autoscaler is "karpenter" or "hybrid"), unless
+#     fargate_system_profiles_enabled = false, plus any extras in
 #     fargate_profile_namespaces
 #   - Managed Node Group for control-plane workloads (when autoscaler is
 #     "cluster_autoscaler" or "hybrid")
@@ -24,9 +25,11 @@ locals {
   default_addons = {
     coredns = {
       most_recent = true
-      configuration_values = jsonencode({
-        computeType = "Fargate"
-      })
+      # Without the kube-system Fargate profile this must be an explicit `{}`,
+      # not null: the provider declares configuration_values as Optional +
+      # Computed, so omitting it on an existing cluster plans no change and
+      # leaves computeType = "Fargate" in place.
+      configuration_values = var.fargate_system_profiles_enabled ? jsonencode({ computeType = "Fargate" }) : jsonencode({})
     }
     kube-proxy = {
       most_recent = true
@@ -133,11 +136,12 @@ locals {
     )
   }
 
-  # Fargate profiles — kube-system is always included (addons land here),
-  # karpenter namespace when autoscaler uses Karpenter ("karpenter" or
-  # "hybrid"). Extras appended from var.
+  # Fargate profiles — kube-system (addons land here) and, when autoscaler
+  # uses Karpenter ("karpenter" or "hybrid"), the karpenter namespace. Both
+  # are dropped with fargate_system_profiles_enabled = false, where the
+  # managed node group hosts those pods. Extras appended from var.
   fargate_profiles_default = merge(
-    {
+    var.fargate_system_profiles_enabled ? {
       kube_system = {
         name = "kube-system"
         selectors = [
@@ -145,8 +149,8 @@ locals {
         ]
         subnet_ids = local.private_subnet_ids
       }
-    },
-    contains(["karpenter", "hybrid"], var.autoscaler) ? {
+    } : {},
+    var.fargate_system_profiles_enabled && contains(["karpenter", "hybrid"], var.autoscaler) ? {
       karpenter = {
         name = "karpenter"
         selectors = [
@@ -216,6 +220,26 @@ resource "terraform_data" "mng_size_guard" {
     precondition {
       condition     = var.mng_min_size <= var.mng_desired_size && var.mng_desired_size <= var.mng_max_size
       error_message = "MNG size ordering invalid: requires mng_min_size <= mng_desired_size <= mng_max_size. Got min=${var.mng_min_size}, desired=${var.mng_desired_size}, max=${var.mng_max_size}."
+    }
+  }
+}
+
+# ---------------------------------------------------------------------------
+# Validation rail: turning the system Fargate profiles off needs a managed
+# node group. In "karpenter" and "none" modes CoreDNS and the Karpenter
+# controller would have nowhere to run. Created only when the profiles are
+# off, so deployments on the default see no plan change.
+# ---------------------------------------------------------------------------
+
+resource "terraform_data" "fargate_system_profiles_guard" {
+  count = var.fargate_system_profiles_enabled ? 0 : 1
+
+  input = var.autoscaler
+
+  lifecycle {
+    precondition {
+      condition     = contains(["hybrid", "cluster_autoscaler"], var.autoscaler)
+      error_message = "fargate_system_profiles_enabled = false requires autoscaler = \"hybrid\" or \"cluster_autoscaler\". Got autoscaler = \"${var.autoscaler}\", which creates no managed node group: CoreDNS and the Karpenter controller would have nowhere to run."
     }
   }
 }
